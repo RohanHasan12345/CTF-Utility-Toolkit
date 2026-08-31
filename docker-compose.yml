@@ -1,0 +1,50 @@
+# ==========================================================
+# CTF Utility Toolkit - Docker Compose
+# ==========================================================
+#
+# Starts the frontend and backend together.
+#
+# OpenRouter is an external AI service used by the backend.
+# No Ollama container is required.
+# ==========================================================
+
+services:
+
+  # --------------------------------------------------------
+  # BACKEND
+  # --------------------------------------------------------
+  backend:
+
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: ctf-toolkit-backend
+
+    ports:
+      - "8000:8000"
+
+    env_file:
+      - .env
+
+    restart: unless-stopped
+
+
+  # --------------------------------------------------------
+  # FRONTEND
+  # --------------------------------------------------------
+  frontend:
+
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    container_name: ctf-toolkit-frontend
+
+    ports:
+      - "4173:4173"
+
+    depends_on:
+      - backend
+
+    restart: unless-stopped
