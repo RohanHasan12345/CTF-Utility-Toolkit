@@ -11,7 +11,7 @@ from uuid import uuid4
 import secrets
 import string
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 import jwt
 from jwt import InvalidTokenError
@@ -204,12 +204,14 @@ def stop_instance(
 async def instance_terminal(
     websocket: WebSocket,
     instance_id: str,
-    token: str = Query(...),
 ):
     """Authenticated WebSocket relay to a participant's own Linux shell."""
-    # Authenticate the WebSocket separately because HTTP bearer dependencies
-    # are not automatically applied to a browser WebSocket connection.
+    # Authenticate with the first WebSocket message rather than putting the
+    # bearer token in the URL, where proxy/access logs could record it.
+    await websocket.accept()
     try:
+        auth_message = await websocket.receive_json()
+        token = auth_message.get("token", "")
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         user_id = int(payload.get("sub", ""))
     except (InvalidTokenError, TypeError, ValueError):
@@ -252,7 +254,6 @@ async def instance_terminal(
             socket=True,
             tty=True,
         )
-        await websocket.accept()
         await websocket.send_text("\r\nConnected to your isolated Linux machine.\r\n")
 
         async def forward_output():
@@ -292,7 +293,7 @@ async def instance_terminal(
         # Avoid leaking container internals or Docker errors to the client.
         try:
             if websocket.application_state.value == 1:
-                await websocket.send_text("\\r\\n[Terminal connection closed.]\\r\\n")
+                await websocket.send_text("\r\n[Terminal connection closed.]\r\n")
                 await websocket.close(code=1011)
         except Exception:
             pass
@@ -303,3 +304,39 @@ async def instance_terminal(
             except Exception:
                 pass
         db.close()
+
+
+async def cleanup_expired_instances_loop() -> None:
+    """Periodically stop expired or abandoned participant containers."""
+    while True:
+        await asyncio.sleep(30)
+        db = session_local()
+        try:
+            now = datetime.now(timezone.utc)
+            expired = db.query(ChallengeInstance).filter(
+                ChallengeInstance.status == "running",
+                ChallengeInstance.expires_at <= now,
+            ).all()
+            if not expired:
+                continue
+            try:
+                manager = DockerManager()
+            except RuntimeError:
+                # Keep records unchanged while Docker Desktop is offline.
+                continue
+            for instance in expired:
+                try:
+                    await asyncio.to_thread(
+                        manager.stop_instance,
+                        instance.docker_container_id,
+                    )
+                except Exception:
+                    # The container may already have been removed manually.
+                    pass
+                instance.status = "expired"
+                instance.stopped_at = now
+            db.commit()
+        except Exception:
+            db.rollback()
+        finally:
+            db.close()
