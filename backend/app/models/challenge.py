@@ -27,7 +27,7 @@ class ChallengeCreateRequest(BaseModel):
     # IMPORTANT:
     # This will NOT be stored directly in PostgreSQL.
     # The API will hash it first.
-    flag: str = Field(min_length=1)
+    flag: str | None = Field(default=None, min_length=1)
 
     hint: str | None = Field(default=None, max_length=1000)
 
