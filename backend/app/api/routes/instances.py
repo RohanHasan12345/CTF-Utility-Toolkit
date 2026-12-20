@@ -339,12 +339,15 @@ async def cleanup_expired_instances_loop() -> None:
             now = datetime.now(timezone.utc)
             expired = db.query(ChallengeInstance).join(
                 Competition, ChallengeInstance.competition_id == Competition.id
+            ).join(
+                Challenge, ChallengeInstance.challenge_id == Challenge.id
             ).filter(
                 ChallengeInstance.status == "running",
                 or_(
                     ChallengeInstance.expires_at <= now,
                     Competition.is_cancelled.is_(True),
                     Competition.end_time <= now,
+                    Challenge.is_active.is_(False),
                 ),
             ).all()
             if not expired:
