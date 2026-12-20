@@ -16,18 +16,25 @@ The actual CTF functionality is kept in separate service
 and route files.
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from app.database.models import User
 from fastapi.middleware.cors import CORSMiddleware
+from app.database.connection import get_db# get_db provides a SQLAlchemy database session to our # FastAPI routes.
+from app.database.models import base
+from app.database.connection import engine
 
 # Import the encoding router that we just created.
 from app.api.routes.encoding import router as encoding_router
-from app.api.routes.ciphers import router as ciphers_router 
+from app.api.routes.ciphers import router as ciphers_router
 from app.api.routes.hashes import router as hashes_router
 from app.api.routes.files import router as files_router
 from app.api.routes.jwt import router as jwt_router
 from app.api.routes.regex import router as regex_router
 from app.api.routes.numbers import router as numbers_router
 from app.api.routes.ai import router as ai_router
+from app.api.routes.auth import router as auth_router
+from app.api.routes.challenge import router as challenges_router
+from app.api.routes.competition import router as competiton_router
 
 # ==========================================================
 # CREATE FASTAPI APPLICATION
@@ -42,6 +49,8 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Create any database tables that do not already exist.
+base.metadata.create_all(bind=engine)
 
 # ==========================================================
 # CORS CONFIGURATION
@@ -131,6 +140,20 @@ app.include_router(
     ai_router,
 )
 
+app.include_router(
+    auth_router,
+    prefix='/api'
+)
+
+app.include_router(
+    challenges_router,
+    prefix='/api'
+)
+
+app.include_router(
+    competiton_router,
+    prefix='/api'
+)
 # ==========================================================
 # ROOT ENDPOINT
 # ==========================================================
@@ -162,4 +185,24 @@ async def health_check():
 
     return {
         "status": "healthy"
+    }
+
+# ==========================================================
+# DATABASE CONNECTION TEST
+# ==========================================================
+# This endpoint asks FastAPI for a database session.
+#
+# If the session can be created successfully, it means:
+#
+# FastAPI → SQLAlchemy → psycopg → PostgreSQL
+#
+# is connected correctly.
+# ==========================================================
+@app.get('/api/db-test')
+async def database_test(db = Depends(get_db)):
+    users = db.query(User).all() #all records from the User table
+
+    return {
+        "status": "database connected",
+        "user_count": len(users)
     }

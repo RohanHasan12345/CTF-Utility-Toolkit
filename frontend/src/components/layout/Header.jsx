@@ -1,14 +1,24 @@
 import {
     Activity,
     Terminal,
+    Trophy,
 } from "lucide-react";
 
+import { useLocation, useNavigate } from "react-router-dom";
 
 function Header() {
+
+    // Access challenge information passed through navigation state.
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const selectedChallenge = location.state?.challenge;
+    const selectedCompetition = location.state?.competition;
 
     return (
         <header className="header">
 
+            {/* Left side: Toolkit branding */}
             <div className="header-left">
 
                 <div className="terminal-icon">
@@ -27,20 +37,37 @@ function Header() {
 
             </div>
 
+            {/* Right side: Active challenge and backend status */}
+            <div className="header-right">
 
-            <div className="backend-status">
+                {selectedChallenge && (
+                    <button
+                        className="header-challenge-button"
+                        type="button"
+                        onClick={() => navigate("/competition", {
+                            state: {
+                                challenge: selectedChallenge,
+                                competition: selectedCompetition
+                            }
+                        })}
+                    >
+                        <Trophy size={15} />
+                        <span>{selectedChallenge.name}</span>
+                        <strong>BACK TO CHALLENGE</strong>
+                    </button>
+                )}
 
-                <Activity size={16} />
+                <div className="backend-status">
 
-                <span>
-                    Backend
-                </span>
+                    <Activity size={16} />
 
-                <span className="online-dot"></span>
+                    <span>Backend</span>
 
-                <strong>
-                    ONLINE
-                </strong>
+                    <span className="online-dot"></span>
+
+                    <strong>ONLINE</strong>
+
+                </div>
 
             </div>
 

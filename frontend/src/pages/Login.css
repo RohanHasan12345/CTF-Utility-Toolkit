@@ -1,0 +1,281 @@
+
+/* ==========================================================
+   LOGIN PAGE
+   Matching the CTF Toolkit dark theme
+========================================================== */
+
+
+/* ==========================================================
+   MAIN PAGE
+========================================================== */
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 20px;
+
+    background: #0b0f14;
+    color: #e6edf3;
+}
+
+
+/* ==========================================================
+   LOGIN CARD
+========================================================== */
+
+.login-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 35px;
+
+    background: #0d1218;
+    border: 1px solid #202934;
+    border-radius: 12px;
+
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.35);
+}
+
+
+/* ==========================================================
+   HEADER
+========================================================== */
+
+.login-header {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.login-header h1 {
+    margin: 0;
+    color: #00e6a0;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.login-heading-line {
+    width: 55px;
+    height: 3px;
+    margin: 15px auto 20px;
+
+    background: #00e6a0;
+    border-radius: 5px;
+}
+
+.login-header h2 {
+    margin: 0 0 10px;
+    color: #e6edf3;
+    font-size: 22px;
+}
+
+.login-header p {
+    margin: 0;
+    color: #9ba8b5;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================================
+   FORM
+========================================================== */
+
+.login-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+}
+
+.login-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.login-form-group label {
+    color: #c9d1d9;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* ==========================================================
+   INPUT FIELDS
+========================================================== */
+
+.login-form-group input {
+    width: 100%;
+    padding: 12px 14px;
+
+    background: #10171e;
+    border: 1px solid #202934;
+    border-radius: 6px;
+
+    outline: none;
+    color: #e6edf3;
+    font-size: 14px;
+
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+}
+
+.login-form-group input::placeholder {
+    color: #687582;
+}
+
+.login-form-group input:focus {
+    border-color: #00e6a0;
+    box-shadow: 0 0 0 2px rgba(0, 230, 160, 0.08);
+}
+
+
+/* ==========================================================
+   PASSWORD FIELD
+========================================================== */
+
+.login-password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.login-password-wrapper input {
+    padding-right: 65px;
+}
+
+.login-password-toggle {
+    position: absolute;
+    right: 12px;
+
+    padding: 5px;
+    background: transparent;
+    border: none;
+
+    color: #00e6a0;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.login-password-toggle:hover {
+    color: #ffffff;
+}
+
+
+/* ==========================================================
+   ERROR MESSAGE
+========================================================== */
+
+.login-error {
+    padding: 11px 13px;
+
+    background: rgba(255, 70, 70, 0.08);
+    border: 1px solid #8b3030;
+    border-radius: 6px;
+
+    color: #ff7777;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================================
+   LOGIN BUTTON
+========================================================== */
+
+.login-submit-button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 3px;
+
+    background: #00e6a0;
+    border: none;
+    border-radius: 6px;
+
+    color: #0b0f14;
+    font-size: 15px;
+    font-weight: 700;
+
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.login-submit-button:hover:not(:disabled) {
+    background: #00c98b;
+}
+
+.login-submit-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   REGISTER SECTION
+========================================================== */
+
+.login-register-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+
+    margin-top: 25px;
+    padding-top: 20px;
+
+    border-top: 1px solid #202934;
+}
+
+.login-register-section p {
+    margin: 0;
+    color: #9ba8b5;
+    font-size: 14px;
+}
+
+.login-register-button {
+    padding: 5px;
+
+    background: transparent;
+    border: none;
+
+    color: #00e6a0;
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.login-register-button:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+
+/* ==========================================================
+   MOBILE RESPONSIVENESS
+========================================================== */
+
+@media (max-width: 480px) {
+
+    .login-page {
+        padding: 20px 15px;
+    }
+
+    .login-card {
+        padding: 25px 20px;
+    }
+
+    .login-header h1 {
+        font-size: 23px;
+    }
+
+    .login-header h2 {
+        font-size: 20px;
+    }
+
+    .login-register-section {
+        flex-wrap: wrap;
+    }
+}

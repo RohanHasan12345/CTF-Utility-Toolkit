@@ -1,5 +1,13 @@
+import { useLocation, useNavigate } from "react-router-dom";
+
 function Dashboard({ setActivePage }) {
 
+        // Access the challenge information passed from Competition.jsx.
+        const location = useLocation();
+        const navigate = useNavigate();
+
+        const selectedChallenge = location.state?.challenge;
+        const selectedCompetition = location.state?.competition;
     const tools = [
         {
             id: "encoding",
@@ -124,6 +132,50 @@ function Dashboard({ setActivePage }) {
 
             </div>
 
+
+            {/* ==================================================
+                SELECTED CHALLENGE CONTEXT
+            ================================================== */}
+
+            {selectedChallenge && (
+                <div className="dashboard-challenge-context">
+
+                    <div>
+                        <span>ACTIVE CHALLENGE</span>
+
+                        <h2>{selectedChallenge.name}</h2>
+
+                        <p>
+                            Competition: {selectedCompetition?.name}
+                        </p>
+
+                        <p>
+                            Category: {selectedChallenge.category}
+                            {" | "}
+                            Difficulty: {selectedChallenge.difficulty}
+                            {" | "}
+                            Points: {selectedChallenge.points}
+                        </p>
+
+                        <p>
+                            Use the available utilities below to solve this challenge.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => navigate("/competition", {
+                            state: {
+                                challenge: selectedChallenge,
+                                competition: selectedCompetition
+                            }
+                        })}
+                    >
+                        ← Back to Challenge
+                    </button>
+
+                </div>
+            )}
 
             {/* ==================================================
                 STATS

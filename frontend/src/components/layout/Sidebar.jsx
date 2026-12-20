@@ -1,3 +1,4 @@
+
 import {
     Shield,
     LayoutDashboard,
@@ -9,8 +10,16 @@ import {
     Regex,
     Calculator,
     Bot,
+    Trophy,
+    Medal,
 } from "lucide-react";
 
+import { useNavigate, useLocation } from "react-router-dom";
+
+
+// ==========================================================
+// TOOLKIT MENU SECTIONS
+// ==========================================================
 
 const menuSections = [
     {
@@ -23,7 +32,6 @@ const menuSections = [
             },
         ],
     },
-
     {
         title: "ENCODING",
         items: [
@@ -34,7 +42,6 @@ const menuSections = [
             },
         ],
     },
-
     {
         title: "CRYPTO",
         items: [
@@ -55,7 +62,6 @@ const menuSections = [
             },
         ],
     },
-
     {
         title: "ANALYSIS",
         items: [
@@ -71,7 +77,6 @@ const menuSections = [
             },
         ],
     },
-
     {
         title: "FILE TOOLS",
         items: [
@@ -82,7 +87,6 @@ const menuSections = [
             },
         ],
     },
-
     {
         title: "AI",
         items: [
@@ -96,12 +100,42 @@ const menuSections = [
 ];
 
 
+// ==========================================================
+// CTF PLATFORM MENU
+// ==========================================================
+
+const platformItems = [
+    {
+        path: "/competition",
+        label: "Competition",
+        icon: Trophy,
+    },
+    {
+        path: "/leaderboard",
+        label: "Leaderboard",
+        icon: Medal,
+    },
+];
+
+
+// ==========================================================
+// SIDEBAR COMPONENT
+// ==========================================================
+
 function Sidebar({ activePage, setActivePage }) {
+
+    // Navigate between application routes.
+    const navigate = useNavigate();
+
+    // Get the current URL to highlight the active route.
+    const location = useLocation();
 
     return (
         <aside className="sidebar">
 
-            {/* Logo */}
+            {/* ==================================================
+                LOGO
+            ================================================== */}
 
             <div className="sidebar-logo">
 
@@ -122,9 +156,50 @@ function Sidebar({ activePage, setActivePage }) {
             </div>
 
 
-            {/* Navigation */}
+            {/* ==================================================
+                CTF PLATFORM NAVIGATION
+            ================================================== */}
 
             <nav className="sidebar-nav">
+
+                <div className="nav-section">
+
+                    <div className="nav-section-title">
+                        CTF PLATFORM
+                    </div>
+
+                    {platformItems.map((item) => {
+
+                        const Icon = item.icon;
+
+                        const isActive =
+                            location.pathname === item.path;
+
+                        return (
+                            <button
+                                key={item.path}
+                                className={`nav-item ${
+                                    isActive ? "active" : ""
+                                }`}
+                                onClick={() => navigate(item.path)}
+                            >
+
+                                <Icon size={18} />
+
+                                <span>
+                                    {item.label}
+                                </span>
+
+                            </button>
+                        );
+                    })}
+
+                </div>
+
+
+                {/* ==================================================
+                    EXISTING TOOLKIT NAVIGATION
+                ================================================== */}
 
                 {menuSections.map((section) => (
 
@@ -137,25 +212,29 @@ function Sidebar({ activePage, setActivePage }) {
                             {section.title}
                         </div>
 
-
                         {section.items.map((item) => {
 
                             const Icon = item.icon;
 
                             const isActive =
-                                activePage === item.id;
+                                activePage === item.id &&
+                                location.pathname === "/";
 
                             return (
                                 <button
                                     key={item.id}
                                     className={`nav-item ${
-                                        isActive
-                                            ? "active"
-                                            : ""
+                                        isActive ? "active" : ""
                                     }`}
-                                    onClick={() =>
-                                        setActivePage(item.id)
-                                    }
+                                    onClick={() => {
+                                        // Return to the toolkit homepage
+                                        // before selecting a toolkit utility.
+                                        if (location.pathname !== "/") {
+                                            navigate("/");
+                                        }
+
+                                        setActivePage(item.id);
+                                    }}
                                 >
 
                                     <Icon size={18} />
@@ -166,7 +245,6 @@ function Sidebar({ activePage, setActivePage }) {
 
                                 </button>
                             );
-
                         })}
 
                     </div>
@@ -176,7 +254,9 @@ function Sidebar({ activePage, setActivePage }) {
             </nav>
 
 
-            {/* Footer */}
+            {/* ==================================================
+                SIDEBAR FOOTER
+            ================================================== */}
 
             <div className="sidebar-footer">
 

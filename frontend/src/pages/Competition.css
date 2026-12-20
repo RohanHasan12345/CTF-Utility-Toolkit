@@ -1,0 +1,448 @@
+/* =========================================================
+   CTF COMPETITION PAGE
+   Matches the global dark / neon-green toolkit theme.
+   ========================================================= */
+
+.competition-page {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 12px 5px 40px;
+    color: #e6edf3;
+}
+
+/* =========================================================
+   COMPETITION HEADER
+   ========================================================= */
+
+.competition-page > h1 {
+    margin-bottom: 10px;
+    color: #ffffff;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.competition-page > p {
+    margin-bottom: 14px;
+    color: #8fa3b2;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Competition status */
+.competition-page > p strong {
+    color: #00e6a0;
+}
+
+/* =========================================================
+   GENERAL BUTTONS
+   ========================================================= */
+
+.competition-page button {
+    padding: 10px 16px;
+    border: 1px solid #293540;
+    border-radius: 6px;
+    background: #111820;
+    color: #9aa6b2;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.competition-page button:hover:not(:disabled) {
+    border-color: #00e6a0;
+    color: #00e6a0;
+    background: #151e27;
+}
+
+.competition-page button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Main join button */
+.competition-page > button {
+    margin: 8px 0 20px;
+    padding: 11px 20px;
+    border-color: #00e6a0;
+    background: #00e6a0;
+    color: #07110d;
+    font-weight: 800;
+}
+
+.competition-page > button:hover:not(:disabled) {
+    background: #14f2ae;
+    color: #07110d;
+    box-shadow: 0 0 18px rgba(0, 230, 160, 0.18);
+    transform: translateY(-1px);
+}
+
+.competition-page > button:disabled {
+    background: #00e6a0;
+    color: #07110d;
+}
+
+/* =========================================================
+   ERROR AND SUCCESS MESSAGES
+   ========================================================= */
+
+.competition-page > p[role="alert"] {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 80, 80, 0.3);
+    border-radius: 6px;
+    background: rgba(255, 80, 80, 0.06);
+    color: #ff7777;
+}
+
+.competition-page > p[role="status"] {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(0, 230, 160, 0.3);
+    border-radius: 6px;
+    background: rgba(0, 230, 160, 0.06);
+    color: #00e6a0;
+}
+
+/* =========================================================
+   SECTION HEADINGS
+   ========================================================= */
+
+.competition-page > h2,
+.challenge-details > h2,
+.leaderboard > h2 {
+    margin: 28px 0 16px;
+    color: #e6edf3;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+/* =========================================================
+   CHALLENGE GRID
+   ========================================================= */
+
+.challenge-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+/* Individual challenge card */
+.challenge-card {
+    min-width: 0;
+    padding: 20px;
+    background: #0d1218;
+    border: 1px solid #202934;
+    border-radius: 8px;
+    transition:
+        border-color 0.15s ease,
+        background 0.15s ease,
+        transform 0.15s ease;
+}
+
+.challenge-card:hover {
+    background: #10171e;
+    border-color: rgba(0, 230, 160, 0.35);
+    transform: translateY(-2px);
+}
+
+.challenge-card h3 {
+    margin-bottom: 16px;
+    color: #e6edf3;
+    font-size: 15px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.challenge-card p {
+    margin: 9px 0;
+    color: #8995a3;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.challenge-card p:last-of-type {
+    margin-bottom: 16px;
+}
+
+.challenge-card button {
+    width: 100%;
+    margin-top: 5px;
+}
+
+/* =========================================================
+   SELECTED CHALLENGE
+   ========================================================= */
+
+.challenge-details {
+    margin-top: 28px;
+    padding: 24px;
+    background:
+        linear-gradient(
+            135deg,
+            rgba(0, 230, 160, 0.035),
+            transparent 55%
+        ),
+        #0d1218;
+    border: 1px solid #26333d;
+    border-left: 3px solid #00e6a0;
+    border-radius: 8px;
+}
+
+.challenge-details > h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.challenge-details > p {
+    margin: 12px 0;
+    color: #9aa6b2;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.challenge-details > button {
+    margin-top: 10px;
+    border-color: #00e6a0;
+    background: rgba(0, 230, 160, 0.08);
+    color: #00e6a0;
+}
+
+.challenge-details > button:hover:not(:disabled) {
+    background: #00e6a0;
+    color: #07110d;
+}
+
+/* =========================================================
+   HINT SECTION
+   ========================================================= */
+
+.hint-section {
+    margin-top: 26px;
+    padding: 20px;
+    background: #10171e;
+    border: 1px solid #26333d;
+    border-radius: 7px;
+}
+
+.hint-section h3 {
+    margin-bottom: 14px;
+    color: #e6edf3;
+    font-size: 14px;
+}
+
+.hint-section > p {
+    margin-top: 12px;
+    color: #8995a3;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.hint-section button {
+    border-color: #00b985;
+    color: #00e6a0;
+}
+
+.hint-section button:hover:not(:disabled) {
+    background: rgba(0, 230, 160, 0.1);
+}
+
+/* Revealed hint content */
+.revealed-hint {
+    margin-top: 18px;
+    padding: 16px;
+    background: #090e13;
+    border: 1px solid rgba(0, 230, 160, 0.25);
+    border-radius: 6px;
+}
+
+.revealed-hint h4 {
+    margin-bottom: 10px;
+    color: #00e6a0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.revealed-hint p {
+    margin: 8px 0;
+    color: #c9d3dc;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.revealed-hint strong {
+    color: #00e6a0;
+}
+
+/* =========================================================
+   FLAG SUBMISSION
+   ========================================================= */
+
+.challenge-details form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 26px;
+    padding: 20px;
+    background: #10171e;
+    border: 1px solid #26333d;
+    border-radius: 7px;
+}
+
+.challenge-details form label {
+    color: #9aa6b2;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.challenge-details form input {
+    width: 100%;
+    padding: 12px 14px;
+    background: #090e13;
+    border: 1px solid #293540;
+    border-radius: 6px;
+    color: #e6edf3;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.challenge-details form input::placeholder {
+    color: #46515d;
+}
+
+.challenge-details form input:focus {
+    border-color: #00e6a0;
+    box-shadow: 0 0 0 2px rgba(0, 230, 160, 0.08);
+}
+
+.challenge-details form button {
+    min-width: 130px;
+    border-color: #00e6a0;
+    background: #00e6a0;
+    color: #07110d;
+}
+
+.challenge-details form button:hover:not(:disabled) {
+    background: #14f2ae;
+    color: #07110d;
+}
+
+.challenge-details form p {
+    color: #8995a3;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* =========================================================
+   LEADERBOARD
+   ========================================================= */
+
+.leaderboard {
+    margin-top: 30px;
+    padding: 22px;
+    background: #0d1218;
+    border: 1px solid #202934;
+    border-radius: 8px;
+}
+
+.leaderboard > h2 {
+    margin-top: 0;
+}
+
+/* Leaderboard table wrapper */
+.leaderboard {
+    overflow-x: auto;
+}
+
+.leaderboard table {
+    width: 100%;
+    min-width: 420px;
+    border-collapse: collapse;
+    background: #0b1117;
+}
+
+.leaderboard thead {
+    background: #111820;
+}
+
+.leaderboard th {
+    padding: 14px 16px;
+    color: #00e6a0;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.leaderboard td {
+    padding: 14px 16px;
+    color: #c9d3dc;
+    font-size: 12px;
+    border-top: 1px solid #202934;
+}
+
+.leaderboard tbody tr {
+    transition: background 0.15s ease;
+}
+
+.leaderboard tbody tr:hover {
+    background: #151e27;
+}
+
+/* =========================================================
+   RESPONSIVE LAYOUT
+   ========================================================= */
+
+@media (max-width: 1000px) {
+    .challenge-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .competition-page {
+        padding: 8px 0 28px;
+    }
+
+    .competition-page > h1 {
+        font-size: 24px;
+    }
+
+    .challenge-list {
+        grid-template-columns: 1fr;
+    }
+
+    .challenge-details {
+        padding: 17px;
+    }
+
+    .hint-section,
+    .challenge-details form,
+    .leaderboard {
+        padding: 15px;
+    }
+
+    .leaderboard th,
+    .leaderboard td {
+        padding: 11px 10px;
+        font-size: 11px;
+    }
+
+    .challenge-details form button {
+        width: 100%;
+    }
+}
