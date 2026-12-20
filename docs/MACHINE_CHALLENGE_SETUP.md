@@ -70,7 +70,7 @@ npm run dev
 5. Set the instance lifetime (5–240 minutes).
 6. Save the challenge and make sure its competition is active.
 
-The existing challenge form still asks for a seed flag because the original challenge schema requires one. For a machine challenge, that stored challenge-level flag is not used for participant validation. Each instance receives its own generated flag.
+Static challenges require an admin-supplied flag. Machine challenges do not need a seed flag; each instance receives its own generated flag at launch.
 
 ## Participant flow
 
