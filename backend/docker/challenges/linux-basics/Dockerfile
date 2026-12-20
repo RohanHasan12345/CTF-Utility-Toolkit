@@ -34,8 +34,7 @@ RUN mkdir -p /opt/ctf/.vault
 # into a reusable Docker image.
 # Allow the participant to investigate and read the flag.
 RUN chmod 755 /opt/ctf && \
-    chmod 755 /opt/ctf/.vault && \
-    chmod 644 /opt/ctf/.vault/flag.txt
+    chmod 755 /opt/ctf/.vault
 
 # Give the participant a normal Linux working directory.
 WORKDIR /home/ctf
