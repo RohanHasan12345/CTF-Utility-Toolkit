@@ -27,7 +27,7 @@ Run from the repository root:
 docker build -t ctf-linux-basics:v1 -f backend/docker/challenges/linux-basics/Dockerfile backend/docker/challenges/linux-basics
 ```
 
-The image deliberately contains no flag. The backend creates a random flag for each participant and injects it into that participant's container at launch time.
+The image deliberately contains no flag. The backend creates a random flag for each participant and injects it into that participant's container at launch time. The development defaults allow 8 active containers globally and 1 per participant; configure `CTF_MAX_ACTIVE_INSTANCES` and `CTF_MAX_ACTIVE_PER_USER` in the backend environment after sizing the host.
 
 ## Install backend and frontend dependencies
 
