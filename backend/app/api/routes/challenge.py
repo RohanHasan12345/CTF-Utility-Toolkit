@@ -138,7 +138,8 @@ async def create_challenge(
             "name": new_challenge.challenge_name,
             "category": new_challenge.category,
             "difficulty": new_challenge.difficulty,
-            "points": new_challenge.points
+            "points": new_challenge.points,
+            "machine_enabled": new_challenge.machine_enabled
         }
     }
 
@@ -728,6 +729,11 @@ async def update_challenge(
 
     if "machine_image" in updates and updates["machine_image"] not in (None, "ctf-linux-basics:v1"):
         raise HTTPException(status_code=400, detail="UNSUPPORTED MACHINE IMAGE")
+
+    final_machine_enabled = updates.get("machine_enabled", challenge.machine_enabled)
+    final_machine_image = updates.get("machine_image", challenge.machine_image)
+    if final_machine_enabled and final_machine_image != "ctf-linux-basics:v1":
+        raise HTTPException(status_code=400, detail="SELECT A SUPPORTED MACHINE IMAGE")
 
     if "instance_ttl_minutes" in updates:
         if updates["instance_ttl_minutes"] is None or not 5 <= updates["instance_ttl_minutes"] <= 240:
