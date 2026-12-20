@@ -244,7 +244,7 @@ function Admin() {
                     category,
                     difficulty,
                     points: Number(points),
-                    flag,
+                    flag: flag.trim() || null,
                     hint: hint || null,
                     hint_penalty: Number(hintPenalty),
                     machine_enabled: machineEnabled,
