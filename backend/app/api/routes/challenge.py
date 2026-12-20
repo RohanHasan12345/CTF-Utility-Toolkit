@@ -97,8 +97,15 @@ async def create_challenge(
     # ------------------------------------------------------
     # HASH THE FLAG
     # ------------------------------------------------------
-    # We store the hash instead of the original flag.
-    flag_hash = hash_flag(data.flag)
+    # Static challenges require an admin-supplied flag. Machine
+    # challenges receive a fresh random flag when each container starts.
+    if data.machine_enabled:
+        import secrets
+        flag_hash = hash_flag(data.flag or secrets.token_urlsafe(32))
+    else:
+        if not data.flag or not data.flag.strip():
+            raise HTTPException(status_code=400, detail="FLAG IS REQUIRED FOR STATIC CHALLENGES")
+        flag_hash = hash_flag(data.flag)
 
     # ------------------------------------------------------
     # CREATE CHALLENGE OBJECT
