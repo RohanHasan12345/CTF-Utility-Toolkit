@@ -5,22 +5,26 @@
 # machine. Docker itself remains private to the backend.
 # ==========================================================
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import secrets
 import string
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
+import jwt
+from jwt import InvalidTokenError
 
 from app.core.auth import get_current_user
 from app.core.flag import hash_flag
-from app.database.connection import get_db
+from app.database.connection import get_db, session_local
 from app.database.models import (
     Challenge, ChallengeInstance, Competition,
     CompetitionParticipants, User
 )
 from app.services.docker_manager import DockerManager
+from app.services.auth_service import JWT_SECRET, JWT_ALGORITHM
 
 router = APIRouter(prefix="/instances", tags=["Machine Instances"])
 
@@ -194,3 +198,108 @@ def stop_instance(
         db.commit()
 
     return {"instance_id": instance.id, "status": instance.status}
+
+
+@router.websocket("/{instance_id}/terminal")
+async def instance_terminal(
+    websocket: WebSocket,
+    instance_id: str,
+    token: str = Query(...),
+):
+    """Authenticated WebSocket relay to a participant's own Linux shell."""
+    # Authenticate the WebSocket separately because HTTP bearer dependencies
+    # are not automatically applied to a browser WebSocket connection.
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = int(payload.get("sub", ""))
+    except (InvalidTokenError, TypeError, ValueError):
+        await websocket.close(code=4401)
+        return
+
+    db = session_local()
+    docker_socket = None
+    try:
+        instance = db.query(ChallengeInstance).filter(
+            ChallengeInstance.id == instance_id,
+            ChallengeInstance.user_id == user_id,
+            ChallengeInstance.status == "running",
+            ChallengeInstance.expires_at > datetime.now(timezone.utc),
+        ).first()
+        if not instance:
+            await websocket.close(code=4404)
+            return
+
+        manager = _manager()
+        container = manager.get_container(instance.docker_container_id)
+        if container.status != "running":
+            await websocket.close(code=4409)
+            return
+
+        # Create a non-privileged interactive Bash process inside this one
+        # container. The Docker API is never exposed to the browser.
+        exec_info = manager.client.api.exec_create(
+            container.id,
+            cmd=["/bin/bash", "-i"],
+            stdin=True,
+            stdout=True,
+            stderr=True,
+            tty=True,
+            privileged=False,
+            user="ctf",
+        )
+        docker_socket = manager.client.api.exec_start(
+            exec_info["Id"],
+            socket=True,
+            tty=True,
+        )
+        await websocket.accept()
+        await websocket.send_text("\r\nConnected to your isolated Linux machine.\r\n")
+
+        async def forward_output():
+            while True:
+                chunk = await asyncio.to_thread(docker_socket.read, 4096)
+                if not chunk:
+                    break
+                if isinstance(chunk, bytes):
+                    await websocket.send_text(chunk.decode("utf-8", errors="replace"))
+                else:
+                    await websocket.send_text(str(chunk))
+
+        async def forward_input():
+            while True:
+                message = await websocket.receive()
+                if message["type"] == "websocket.disconnect":
+                    break
+                if message.get("text") is not None:
+                    await asyncio.to_thread(docker_socket.write, message["text"].encode("utf-8"))
+                elif message.get("bytes") is not None:
+                    await asyncio.to_thread(docker_socket.write, message["bytes"])
+
+        output_task = asyncio.create_task(forward_output())
+        input_task = asyncio.create_task(forward_input())
+        done, pending = await asyncio.wait(
+            {output_task, input_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        for task in pending:
+            task.cancel()
+        for task in done:
+            task.result()
+
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        # Avoid leaking container internals or Docker errors to the client.
+        try:
+            if websocket.application_state.value == 1:
+                await websocket.send_text("\\r\\n[Terminal connection closed.]\\r\\n")
+                await websocket.close(code=1011)
+        except Exception:
+            pass
+    finally:
+        if docker_socket is not None:
+            try:
+                docker_socket.close()
+            except Exception:
+                pass
+        db.close()
