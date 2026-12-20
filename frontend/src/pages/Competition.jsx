@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Competition.css";
+import MachineTerminal from "../components/MachineTerminal";
 
 // Backend API base URL.
 const API_URL = "http://127.0.0.1:8000/api";
@@ -45,6 +46,12 @@ function Competition() {
     // Stores error and success messages.
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
+
+    // Tracks the participant's isolated Docker machine.
+    const [machineInstanceId, setMachineInstanceId] = useState(null);
+    const [machineExpiresAt, setMachineExpiresAt] = useState(null);
+    const [launchingMachine, setLaunchingMachine] = useState(false);
+    const [stoppingMachine, setStoppingMachine] = useState(false);
 
 
     // ======================================================
@@ -304,6 +311,8 @@ async function refreshCompetitionState() {
 
     function openChallenge(challenge) {
         setSelectedChallenge(challenge);
+        setMachineInstanceId(null);
+        setMachineExpiresAt(null);
         setFlag("");
         setError("");
         setMessage("");
@@ -456,6 +465,9 @@ async function refreshCompetitionState() {
                     body: JSON.stringify({
                         challenge_id: selectedChallenge.id,
                         flag: flag.trim(),
+                        ...(selectedChallenge.machine_enabled && machineInstanceId
+                            ? { instance_id: machineInstanceId }
+                            : {}),
                     }),
                 }
             );
@@ -511,6 +523,61 @@ async function refreshCompetitionState() {
         }
     }
 
+
+
+    // ======================================================
+    // LAUNCH / STOP PARTICIPANT MACHINE
+    // ======================================================
+
+    async function launchMachine() {
+        const token = localStorage.getItem("access_token");
+        if (!token || !selectedChallenge) {
+            setError("Please log in and select a challenge.");
+            return;
+        }
+        setLaunchingMachine(true);
+        setError("");
+        setMessage("");
+        try {
+            const response = await fetch(
+                `${API_URL}/instances/launch/${selectedChallenge.id}`,
+                { method: "POST", headers: { Authorization: `Bearer ${token}` } }
+            );
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Could not launch machine.");
+            setMachineInstanceId(data.instance_id);
+            setMachineExpiresAt(data.expires_at);
+            setMessage(data.reused
+                ? "Reconnected to your existing machine."
+                : "Your isolated Linux machine is ready.");
+        } catch (err) {
+            setError(err.message || "Could not launch machine.");
+        } finally {
+            setLaunchingMachine(false);
+        }
+    }
+
+    async function stopMachine() {
+        const token = localStorage.getItem("access_token");
+        if (!token || !machineInstanceId) return;
+        setStoppingMachine(true);
+        setError("");
+        try {
+            const response = await fetch(
+                `${API_URL}/instances/${machineInstanceId}/stop`,
+                { method: "POST", headers: { Authorization: `Bearer ${token}` } }
+            );
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Could not stop machine.");
+            setMachineInstanceId(null);
+            setMachineExpiresAt(null);
+            setMessage("Your machine has been stopped.");
+        } catch (err) {
+            setError(err.message || "Could not stop machine.");
+        } finally {
+            setStoppingMachine(false);
+        }
+    }
 
     // ======================================================
     // LOADING AND EMPTY STATES
@@ -613,6 +680,7 @@ async function refreshCompetitionState() {
                             <p>Difficulty: {challenge.difficulty}</p>
 
                             <p>Points: {challenge.points}</p>
+                            {challenge.machine_enabled && <p className="machine-tag">Linux Machine</p>}
 
                             <p>
                                 Status:{" "}
@@ -653,6 +721,28 @@ async function refreshCompetitionState() {
                     <p>
                         Points: <strong>{selectedChallenge.points}</strong>
                     </p>
+
+                    {selectedChallenge.machine_enabled && !selectedChallenge.solved && (
+                        <div className="machine-launch-panel">
+                            <h3>Machine Environment</h3>
+                            <p>Launch your private Linux container to work on this challenge. Each participant receives a separate instance and flag.</p>
+                            {!machineInstanceId ? (
+                                <button type="button" onClick={launchMachine} disabled={launchingMachine || !hasJoined || !isCompetitionActive}>
+                                    {launchingMachine ? "Starting machine..." : "Launch Linux Machine"}
+                                </button>
+                            ) : (
+                                <>
+                                    <p className="machine-status">Machine running · Expires {machineExpiresAt ? new Date(machineExpiresAt).toLocaleTimeString() : "at competition end"}</p>
+                                    <MachineTerminal instanceId={machineInstanceId} />
+                                    <button type="button" onClick={stopMachine} disabled={stoppingMachine}>
+                                        {stoppingMachine ? "Stopping..." : "Stop Machine"}
+                                    </button>
+                                </>
+                            )}
+                            {!hasJoined && <p>Join the competition before launching a machine.</p>}
+                            {hasJoined && !isCompetitionActive && <p>Machines can only be launched during an active competition.</p>}
+                        </div>
+                    )}
 
                     {/* Open toolkit to help solve the selected challenge */}
                     <button

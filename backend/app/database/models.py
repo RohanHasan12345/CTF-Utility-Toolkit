@@ -282,6 +282,11 @@ class Challenge(base):
         nullable=False
     )
 
+    # Machine-based challenges launch an isolated Docker container.
+    machine_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    machine_image: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    instance_ttl_minutes: Mapped[int] = mapped_column(Integer, default=120, nullable=False)
+
     hint: Mapped[str] = mapped_column(
         String(1000),
         nullable=True
@@ -392,3 +397,28 @@ class HintUsage(base):
         default=datetime.utcnow,
         nullable=False
     )
+
+
+# ==========================================================
+# MACHINE CHALLENGE INSTANCE
+# ==========================================================
+# One row represents one participant's private Docker machine.
+# The raw flag is injected into the container at runtime; only
+# its SHA-256 hash is stored in this table.
+# ==========================================================
+class ChallengeInstance(base):
+    __tablename__ = "challenge_instances"
+    __table_args__ = (
+        UniqueConstraint("docker_container_id", name="uq_instance_container_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    challenge_id: Mapped[int] = mapped_column(ForeignKey("challenges.id"), nullable=False, index=True)
+    competition_id: Mapped[int] = mapped_column(ForeignKey("competitions.id"), nullable=False, index=True)
+    docker_container_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="running", nullable=False)
+    flag_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
