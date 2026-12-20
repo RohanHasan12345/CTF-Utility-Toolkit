@@ -86,6 +86,8 @@ function Admin() {
     const [flag, setFlag] = useState("");
     const [hint, setHint] = useState("");
     const [hintPenalty, setHintPenalty] = useState(0);
+    const [machineEnabled, setMachineEnabled] = useState(false);
+    const [instanceTtlMinutes, setInstanceTtlMinutes] = useState(120);
 
     // ======================================================
     // MANAGEMENT DATA
@@ -245,6 +247,9 @@ function Admin() {
                     flag,
                     hint: hint || null,
                     hint_penalty: Number(hintPenalty),
+                    machine_enabled: machineEnabled,
+                    machine_image: machineEnabled ? "ctf-linux-basics:v1" : null,
+                    instance_ttl_minutes: Number(instanceTtlMinutes),
                 }),
             });
 
@@ -256,6 +261,8 @@ function Admin() {
             setChallengeDescription("");
             setFlag("");
             setHint("");
+            setMachineEnabled(false);
+            setInstanceTtlMinutes(120);
 
             // Refresh the selected competition's challenge list.
             setSelectedCompetitionId(String(competitionId));
@@ -1305,6 +1312,34 @@ async function handleCompetitionCancellation(competition) {
                                 placeholder="Example: flag{example}"
                                 required
                             />
+                        </div>
+
+
+                        <div className="admin-field admin-machine-field">
+                            <label htmlFor="machine-enabled">Challenge Environment</label>
+                            <label className="admin-machine-toggle">
+                                <input
+                                    id="machine-enabled"
+                                    type="checkbox"
+                                    checked={machineEnabled}
+                                    onChange={(event) => setMachineEnabled(event.target.checked)}
+                                />
+                                Launch an isolated Linux machine for each participant
+                            </label>
+                            {machineEnabled && (
+                                <>
+                                    <p className="admin-help-text">Uses the prepared image: ctf-linux-basics:v1</p>
+                                    <label htmlFor="instance-ttl">Machine lifetime (minutes)</label>
+                                    <input
+                                        id="instance-ttl"
+                                        type="number"
+                                        min="5"
+                                        max="240"
+                                        value={instanceTtlMinutes}
+                                        onChange={(event) => setInstanceTtlMinutes(event.target.value)}
+                                    />
+                                </>
+                            )}
                         </div>
 
                         <div className="admin-field">
