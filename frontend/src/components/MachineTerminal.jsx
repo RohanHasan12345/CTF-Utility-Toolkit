@@ -39,14 +39,22 @@ export default function MachineTerminal({ instanceId }) {
             : window.location.hostname;
         const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
         const socket = new WebSocket(
-            `${protocol}//${apiHost}:8000/api/instances/${instanceId}/terminal?token=${encodeURIComponent(token || "")}`
+            `${protocol}//${apiHost}:8000/api/instances/${instanceId}/terminal`
         );
         socketRef.current = socket;
 
-        socket.onopen = () => setConnection("connected");
-        socket.onmessage = (event) => terminal.write(
-            typeof event.data === "string" ? event.data : ""
-        );
+        socket.onopen = () => {
+            setConnection("authenticating");
+            socket.send(JSON.stringify({ token: token || "" }));
+        };
+        socket.onmessage = (event) => {
+            if (typeof event.data === "string") {
+                if (event.data.includes("Connected to your isolated Linux machine")) {
+                    setConnection("connected");
+                }
+                terminal.write(event.data);
+            }
+        };
         socket.onerror = () => setConnection("error");
         socket.onclose = () => setConnection("disconnected");
 
