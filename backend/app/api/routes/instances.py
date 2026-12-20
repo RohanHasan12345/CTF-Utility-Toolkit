@@ -6,6 +6,7 @@
 # ==========================================================
 
 import asyncio
+import os
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import secrets
@@ -13,6 +14,7 @@ import string
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
 import jwt
 from jwt import InvalidTokenError
 
@@ -27,6 +29,11 @@ from app.services.docker_manager import DockerManager
 from app.services.auth_service import JWT_SECRET, JWT_ALGORITHM
 
 router = APIRouter(prefix="/instances", tags=["Machine Instances"])
+
+# Conservative defaults for a development laptop. Increase these only
+# after sizing the dedicated Docker host for the expected participant load.
+MAX_ACTIVE_INSTANCES = int(os.getenv("CTF_MAX_ACTIVE_INSTANCES", "8"))
+MAX_ACTIVE_PER_USER = int(os.getenv("CTF_MAX_ACTIVE_PER_USER", "1"))
 
 
 def _new_flag() -> str:
@@ -95,6 +102,23 @@ def launch_instance(
             existing.status = "stopped"
             existing.stopped_at = now
             db.commit()
+
+    # Protect a small development host from one participant launching
+    # many containers or all participants launching machines at once.
+    active_for_user = db.query(func.count(ChallengeInstance.id)).filter(
+        ChallengeInstance.user_id == current_user.id,
+        ChallengeInstance.status == "running",
+        ChallengeInstance.expires_at > now,
+    ).scalar() or 0
+    if active_for_user >= MAX_ACTIVE_PER_USER:
+        raise HTTPException(status_code=429, detail="STOP YOUR CURRENT MACHINE BEFORE LAUNCHING ANOTHER")
+
+    active_total = db.query(func.count(ChallengeInstance.id)).filter(
+        ChallengeInstance.status == "running",
+        ChallengeInstance.expires_at > now,
+    ).scalar() or 0
+    if active_total >= MAX_ACTIVE_INSTANCES:
+        raise HTTPException(status_code=429, detail="MACHINE CAPACITY IS FULL. TRY AGAIN LATER.")
 
     instance_id = str(uuid4())
     flag = _new_flag()
@@ -313,9 +337,15 @@ async def cleanup_expired_instances_loop() -> None:
         db = session_local()
         try:
             now = datetime.now(timezone.utc)
-            expired = db.query(ChallengeInstance).filter(
+            expired = db.query(ChallengeInstance).join(
+                Competition, ChallengeInstance.competition_id == Competition.id
+            ).filter(
                 ChallengeInstance.status == "running",
-                ChallengeInstance.expires_at <= now,
+                or_(
+                    ChallengeInstance.expires_at <= now,
+                    Competition.is_cancelled.is_(True),
+                    Competition.end_time <= now,
+                ),
             ).all()
             if not expired:
                 continue
