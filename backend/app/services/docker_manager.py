@@ -60,7 +60,10 @@ class DockerManager:
             cap_drop=["ALL"],
             security_opt=["no-new-privileges:true"],
             read_only=True,
-            tmpfs={"/tmp": "rw,noexec,nosuid,size=32m"},
+            tmpfs={
+                "/tmp": "rw,noexec,nosuid,size=32m",
+                "/opt/ctf/.vault": "rw,noexec,nosuid,size=1m,mode=755",
+            },
             labels=labels,
             restart_policy={"Name": "no"},
         )
