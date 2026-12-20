@@ -33,7 +33,8 @@ from app.database.models import (
     Competition,
     SolvedChallenge,
     CompetitionParticipants,
-    HintUsage
+    HintUsage,
+    ChallengeInstance
 )
 
 from app.core.flag import hash_flag, verify_flag
@@ -88,6 +89,11 @@ async def create_challenge(
             detail="COMPETITION NOT FOUND"
         )
 
+    # Machine challenges must use one of the images prepared by the
+    # platform administrator. Never accept arbitrary image names.
+    if data.machine_enabled and data.machine_image != "ctf-linux-basics:v1":
+        raise HTTPException(status_code=400, detail="UNSUPPORTED MACHINE IMAGE")
+
     # ------------------------------------------------------
     # HASH THE FLAG
     # ------------------------------------------------------
@@ -105,6 +111,9 @@ async def create_challenge(
         difficulty=data.difficulty,
         points=data.points,
         flag_hash=flag_hash,
+        machine_enabled=data.machine_enabled,
+        machine_image=data.machine_image if data.machine_enabled else None,
+        instance_ttl_minutes=data.instance_ttl_minutes,
         hint=data.hint,
         hint_penalty=data.hint_penalty,
         is_active=True
@@ -187,6 +196,7 @@ async def get_competition_challenges(
                 "category": challenge.category,
                 "difficulty": challenge.difficulty,
                 "points": challenge.points,
+                "machine_enabled": challenge.machine_enabled,
 
                 # Check whether the current user solved it.
                 "solved": (
@@ -504,7 +514,28 @@ async def submit_flag(
     # ------------------------------------------------------
     # VERIFY THE SUBMITTED FLAG
     # ------------------------------------------------------
-    if not verify_flag(data.flag, challenge.flag_hash):
+    # Static challenges use their challenge-level hash. Machine challenges
+    # must validate against the unique flag hash assigned to this user's
+    # own running instance.
+    expected_flag_hash = challenge.flag_hash
+    if challenge.machine_enabled:
+        if not data.instance_id:
+            raise HTTPException(status_code=400, detail="INSTANCE ID IS REQUIRED")
+        instance = db.query(ChallengeInstance).filter(
+            ChallengeInstance.id == data.instance_id,
+            ChallengeInstance.user_id == current_user.id,
+            ChallengeInstance.challenge_id == challenge.id,
+            ChallengeInstance.competition_id == competition.id,
+            ChallengeInstance.status == "running",
+            ChallengeInstance.expires_at > now,
+        ).first()
+        if not instance:
+            raise HTTPException(status_code=404, detail="ACTIVE INSTANCE NOT FOUND")
+        expected_flag_hash = instance.flag_hash
+    elif data.instance_id:
+        raise HTTPException(status_code=400, detail="INSTANCE ID NOT VALID FOR THIS CHALLENGE")
+
+    if not verify_flag(data.flag, expected_flag_hash):
         return {
             "correct": False,
             "message": "INCORRECT FLAG"
@@ -555,6 +586,9 @@ class ChallengeUpdateRequest(BaseModel):
     flag: Optional[str] = None
     hint: Optional[str] = None
     hint_penalty: Optional[int] = None
+    machine_enabled: Optional[bool] = None
+    machine_image: Optional[str] = None
+    instance_ttl_minutes: Optional[int] = None
 
 
 # ==========================================================
@@ -609,7 +643,10 @@ async def get_admin_challenges(
                 "points": challenge.points,
                 "hint": challenge.hint,
                 "hint_penalty": challenge.hint_penalty,
-                "is_active": challenge.is_active
+                "is_active": challenge.is_active,
+                "machine_enabled": challenge.machine_enabled,
+                "machine_image": challenge.machine_image,
+                "instance_ttl_minutes": challenge.instance_ttl_minutes
             }
             for challenge in challenges
         ]
@@ -688,6 +725,13 @@ async def update_challenge(
 
             # Store only the secure hash, never the plaintext flag.
             challenge.flag_hash = hash_flag(new_flag)
+
+    if "machine_image" in updates and updates["machine_image"] not in (None, "ctf-linux-basics:v1"):
+        raise HTTPException(status_code=400, detail="UNSUPPORTED MACHINE IMAGE")
+
+    if "instance_ttl_minutes" in updates:
+        if updates["instance_ttl_minutes"] is None or not 5 <= updates["instance_ttl_minutes"] <= 240:
+            raise HTTPException(status_code=400, detail="INSTANCE TTL MUST BE BETWEEN 5 AND 240 MINUTES")
 
     # Apply all other supplied changes.
     for field, value in updates.items():
