@@ -654,6 +654,9 @@ async def get_admin_challenges(
                 "is_active": challenge.is_active,
                 "machine_enabled": challenge.machine_enabled,
                 "machine_image": challenge.machine_image,
+                "instance_ttl_minutes": challenge.instance_ttl_minutes,
+                "machine_enabled": challenge.machine_enabled,
+                "machine_image": challenge.machine_image,
                 "instance_ttl_minutes": challenge.instance_ttl_minutes
             }
             for challenge in challenges
