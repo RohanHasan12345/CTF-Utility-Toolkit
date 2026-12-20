@@ -33,7 +33,13 @@ class ChallengeCreateRequest(BaseModel):
 
     hint_penalty: int = Field(default=0, ge=0)
 
+    # Machine challenges use a prepared, allow-listed Docker image.
+    machine_enabled: bool = False
+    machine_image: str | None = None
+    instance_ttl_minutes: int = Field(default=120, ge=5, le=240)
+
 
 class FlagSubmissionRequest(BaseModel):
     challenge_id: int
     flag: str = Field(min_length=1)
+    instance_id: str | None = None
