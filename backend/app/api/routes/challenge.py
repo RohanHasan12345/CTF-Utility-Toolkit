@@ -36,6 +36,7 @@ from app.database.models import (
     HintUsage,
     ChallengeInstance
 )
+from app.services.docker_manager import DockerManager
 
 from app.core.flag import hash_flag, verify_flag
 from datetime import datetime, timezone
@@ -831,6 +832,19 @@ async def delete_challenge(
         raise HTTPException(status_code=404, detail="CHALLENGE NOT FOUND")
 
     try:
+        # Stop and remove every participant container before deleting its
+        # database ownership record. This prevents orphaned Docker machines.
+        instances = db.query(ChallengeInstance).filter(
+            ChallengeInstance.challenge_id == challenge_id
+        ).all()
+        if instances:
+            manager = DockerManager()
+            for instance in instances:
+                manager.stop_instance(instance.docker_container_id)
+            db.query(ChallengeInstance).filter(
+                ChallengeInstance.challenge_id == challenge_id
+            ).delete(synchronize_session=False)
+
         # Remove hint history first.
         db.query(HintUsage).filter(
             HintUsage.challenge_id == challenge_id
