@@ -1309,8 +1309,8 @@ async function handleCompetitionCancellation(competition) {
                                 id="challenge-flag"
                                 value={flag}
                                 onChange={(event) => setFlag(event.target.value)}
-                                placeholder="Example: flag{example}"
-                                required
+                                placeholder={machineEnabled ? "Leave blank for a generated per-player flag" : "Example: flag{example}"}
+                                required={!machineEnabled}
                             />
                         </div>
 
