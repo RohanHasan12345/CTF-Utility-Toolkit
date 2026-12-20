@@ -1304,7 +1304,7 @@ async function handleCompetitionCancellation(competition) {
                         </div>
 
                         <div className="admin-field">
-                            <label htmlFor="challenge-flag">Correct Flag</label>
+                            <label htmlFor="challenge-flag">{machineEnabled ? "Seed Flag (optional for machine challenges)" : "Correct Flag"}</label>
                             <input
                                 id="challenge-flag"
                                 value={flag}
