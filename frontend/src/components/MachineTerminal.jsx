@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState } from "react";
+import { Terminal } from "xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import "xterm/css/xterm.css";
+import "./MachineTerminal.css";
+
+// Browser terminal. All terminal traffic is relayed by FastAPI;
+// the frontend never connects to the Docker daemon directly.
+export default function MachineTerminal({ instanceId }) {
+    const hostRef = useRef(null);
+    const terminalRef = useRef(null);
+    const socketRef = useRef(null);
+    const [connection, setConnection] = useState("connecting");
+
+    useEffect(() => {
+        if (!hostRef.current || !instanceId) return undefined;
+
+        const terminal = new Terminal({
+            cursorBlink: true,
+            convertEol: true,
+            fontFamily: 'Consolas, "Courier New", monospace',
+            fontSize: 13,
+            theme: {
+                background: "#080d12",
+                foreground: "#d6e2ec",
+                cursor: "#00e6a0",
+                selectionBackground: "#24483e",
+            },
+        });
+        const fit = new FitAddon();
+        terminal.loadAddon(fit);
+        terminal.open(hostRef.current);
+        fit.fit();
+        terminalRef.current = terminal;
+
+        const token = localStorage.getItem("access_token");
+        const apiHost = window.location.hostname === "localhost"
+            ? "127.0.0.1"
+            : window.location.hostname;
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(
+            `${protocol}//${apiHost}:8000/api/instances/${instanceId}/terminal?token=${encodeURIComponent(token || "")}`
+        );
+        socketRef.current = socket;
+
+        socket.onopen = () => setConnection("connected");
+        socket.onmessage = (event) => terminal.write(
+            typeof event.data === "string" ? event.data : ""
+        );
+        socket.onerror = () => setConnection("error");
+        socket.onclose = () => setConnection("disconnected");
+
+        const inputSubscription = terminal.onData((data) => {
+            if (socket.readyState === WebSocket.OPEN) socket.send(data);
+        });
+
+        const resizeObserver = new ResizeObserver(() => {
+            try { fit.fit(); } catch { /* Ignore transient layout sizes. */ }
+        });
+        resizeObserver.observe(hostRef.current);
+
+        terminal.focus();
+        return () => {
+            inputSubscription.dispose();
+            resizeObserver.disconnect();
+            socket.close();
+            terminal.dispose();
+            terminalRef.current = null;
+            socketRef.current = null;
+        };
+    }, [instanceId]);
+
+    return (
+        <div className="machine-terminal-shell">
+            <div className="machine-terminal-header">
+                <span>LINUX TERMINAL</span>
+                <span className={`terminal-connection ${connection}`}>{connection}</span>
+            </div>
+            <div className="machine-terminal" ref={hostRef} />
+            {connection === "error" && <p className="terminal-error">Terminal connection failed. Check that the backend and Docker are running.</p>}
+        </div>
+    );
+}
