@@ -171,6 +171,33 @@ def launch_instance(
     }
 
 
+@router.get("/mine/active")
+def get_my_active_instance(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the signed-in participant's active machine, if one exists."""
+    now = datetime.now(timezone.utc)
+    instance = db.query(ChallengeInstance).filter(
+        ChallengeInstance.user_id == current_user.id,
+        ChallengeInstance.status == "running",
+        ChallengeInstance.expires_at > now,
+    ).order_by(ChallengeInstance.created_at.desc()).first()
+
+    if not instance:
+        return {"instance": None}
+
+    return {
+        "instance": {
+            "instance_id": instance.id,
+            "challenge_id": instance.challenge_id,
+            "competition_id": instance.competition_id,
+            "status": instance.status,
+            "expires_at": instance.expires_at,
+        }
+    }
+
+
 @router.get("/{instance_id}")
 def get_instance_status(
     instance_id: str,
