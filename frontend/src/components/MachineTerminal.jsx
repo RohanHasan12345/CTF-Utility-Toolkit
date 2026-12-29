@@ -11,6 +11,7 @@ export default function MachineTerminal({ instanceId }) {
     const terminalRef = useRef(null);
     const socketRef = useRef(null);
     const [connection, setConnection] = useState("connecting");
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
         if (!hostRef.current || !instanceId) return undefined;
@@ -76,7 +77,7 @@ export default function MachineTerminal({ instanceId }) {
             terminalRef.current = null;
             socketRef.current = null;
         };
-    }, [instanceId]);
+    }, [instanceId, retryCount]);
 
     return (
         <div className="machine-terminal-shell">
@@ -85,7 +86,7 @@ export default function MachineTerminal({ instanceId }) {
                 <span className={`terminal-connection ${connection}`}>{connection}</span>
             </div>
             <div className="machine-terminal" ref={hostRef} />
-            {connection === "error" && <p className="terminal-error">Terminal connection failed. Check that the backend and Docker are running.</p>}
+            {(connection === "error" || connection === "disconnected") && (\n                <div className="terminal-error">\n                    <span>Terminal connection closed. Your machine may still be running.</span>\n                    <button type="button" onClick={() => { setConnection("connecting"); setRetryCount(value => value + 1); }}>Reconnect terminal</button>\n                </div>\n            )}
         </div>
     );
 }
