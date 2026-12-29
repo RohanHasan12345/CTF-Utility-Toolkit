@@ -130,7 +130,14 @@ export default function MachineWorkspace() {
                         <div><span className="workspace-panel-dot" /> TERMINAL SESSION</div>
                         <span>Ubuntu · isolated container</span>
                     </div>
-                    <MachineTerminal instanceId={instanceId} />
+                    {instance?.status === "running" ? (
+                        <MachineTerminal instanceId={instanceId} />
+                    ) : (
+                        <div className="workspace-machine-unavailable">
+                            <strong>Machine is {instance?.status || "unavailable"}.</strong>
+                            <p>Return to the challenge arena to launch a new environment.</p>
+                        </div>
+                    )}
                     <p className="workspace-terminal-help">This shell is running inside your own container. It is isolated from other participants and the host system.</p>
                 </section>
 
