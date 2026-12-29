@@ -5,8 +5,7 @@
 # Docker socket access or container-management credentials.
 # ==========================================================
 
-import io
-import tarfile
+import base64
 from typing import Any
 
 import docker
@@ -30,21 +29,9 @@ class DockerManager:
             ) from exc
 
     @staticmethod
-    def _flag_archive(flag: str) -> bytes:
-        """Build an in-memory tar archive containing this instance's flag."""
-        buffer = io.BytesIO()
-        encoded_flag = (flag.strip() + "\n").encode("utf-8")
-        info = tarfile.TarInfo("flag.txt")
-        info.size = len(encoded_flag)
-        info.mode = 0o444
-        info.uid = 0
-        info.gid = 0
-        info.uname = "root"
-        info.gname = "root"
-        with tarfile.open(fileobj=buffer, mode="w") as archive:
-            archive.addfile(info, io.BytesIO(encoded_flag))
-        buffer.seek(0)
-        return buffer.read()
+    def _encoded_flag(flag: str) -> str:
+        """Encode the flag so it can be passed safely to a one-shot exec command."""
+        return base64.b64encode(flag.strip().encode("utf-8")).decode("ascii")
 
     def create_instance(self, image: str, flag: str, labels: dict[str, str]) -> Any:
         """Create a restricted container and inject its unique flag."""
@@ -68,12 +55,26 @@ class DockerManager:
             restart_policy={"Name": "no"},
         )
         try:
-            copied = container.put_archive(
-                "/opt/ctf/.vault",
-                self._flag_archive(flag),
+            # The Docker archive API cannot write into a container whose rootfs
+            # is read-only, even when the destination is a writable tmpfs mount.
+            # Use a one-shot root exec to write only into the dedicated tmpfs.
+            result = container.exec_run(
+                [
+                    "/bin/sh",
+                    "-c",
+                    "printf '%s' \"$1\" | base64 -d > /opt/ctf/.vault/flag.txt "
+                    "&& chmod 0444 /opt/ctf/.vault/flag.txt",
+                    "sh",
+                    self._encoded_flag(flag),
+                ],
+                user="root",
             )
-            if not copied:
-                raise RuntimeError("Could not inject the per-instance flag.")
+            if result.exit_code != 0:
+                output = result.output.decode("utf-8", errors="replace") if result.output else ""
+                raise RuntimeError(
+                    "Could not inject the per-instance flag into the writable vault: "
+                    + output[:300]
+                )
             return container
         except Exception:
             container.remove(force=True)
