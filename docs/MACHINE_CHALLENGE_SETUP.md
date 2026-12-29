@@ -77,10 +77,11 @@ Static challenges require an admin-supplied flag. Machine challenges do not need
 1. The participant joins the competition.
 2. They open the machine challenge and select **Launch Linux Machine**.
 3. FastAPI creates a dedicated, restricted Docker container and records its owner.
-4. The browser terminal connects to FastAPI over WebSocket. FastAPI relays terminal input/output to the participant's container.
-5. The participant discovers the flag inside the Linux environment and submits it with the instance ID.
-6. The backend checks ownership, challenge, competition, expiry, and the instance-specific flag hash before awarding the existing challenge points.
-7. The participant can stop the machine manually. A backend cleanup worker also removes expired containers every 30 seconds.
+4. The participant is taken to a dedicated, full-screen machine workspace. It contains the interactive Ubuntu terminal, mission brief, flag submission, and a shortcut back to the existing CTF utility tools.
+5. The browser terminal connects to FastAPI over WebSocket. FastAPI relays terminal input/output to the participant's container; the browser never receives Docker access.
+6. The participant investigates the Linux filesystem and submits the recovered flag from the workspace.
+7. The backend checks ownership, challenge, competition, expiry, and the instance-specific flag hash before awarding the existing challenge points.
+8. The participant can return to the machine from the toolkit header, reconnect the terminal, or stop the machine manually. A backend cleanup worker also removes expired containers every 30 seconds.
 
 ## Container restrictions
 
@@ -97,3 +98,24 @@ Each machine uses:
 ## Important deployment note
 
 This is a local-host prototype and should be tested with a small number of participants first. A laptop with 8 GB RAM is not an appropriate host for 50 concurrent Linux containers. Use a dedicated Linux server with monitored resource limits for a real 50-person event. Do not expose the Docker daemon or vulnerable challenge containers directly to the public internet.
+
+
+## Participant interface
+
+- The competition arena displays challenge cards in a responsive grid.
+- Participants can search by challenge name/description and filter by category or difficulty.
+- Machine challenges open a dedicated workspace at `/machine/{instance_id}` after launch.
+- The workspace keeps the terminal, challenge brief, flag submission and toolkit shortcut together.
+- The machine instance is owned by the authenticated participant. The status endpoint exposes its challenge and competition IDs so the workspace can restore its context after a page refresh.
+- The toolkit header provides a return link to the active machine workspace.
+
+## Local verification checklist
+
+1. Create a **new** competition whose start time is in the past and end time is in the future. An ended competition cannot launch machines.
+2. Create an active machine challenge using `ctf-linux-basics:v1`, with a clear mission description, points, and optional hint.
+3. Join as a participant and launch the machine. Confirm the browser navigates to the full-screen workspace.
+4. In the terminal, run `whoami`, `pwd`, and `find / -type f -name 'flag.txt' 2>/dev/null`.
+5. Read the discovered flag and submit it in the workspace. Confirm the success message and score award.
+6. Use the toolkit shortcut and its header return link to verify that the same machine can be reopened.
+7. Log in as a second participant and launch the same challenge. Confirm that a second container is created and that its flag differs.
+8. Stop both machines and confirm their containers are removed from Docker.
