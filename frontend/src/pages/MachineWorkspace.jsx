@@ -116,6 +116,7 @@ export default function MachineWorkspace() {
                     <p className="workspace-eyebrow">{competition?.name || "CTF COMPETITION"} / MACHINE CHALLENGE</p>
                     <h1>{challenge?.name || "Loading challenge…"}</h1>
                     <p>{challenge?.description || "Your private Linux environment is ready. Investigate the machine and locate the challenge flag."}</p>
+                    {instance?.expires_at && <p className="workspace-expiry">Session expires: {new Date(instance.expires_at).toLocaleString()}</p>}
                 </div>
                 <div className="workspace-meta">
                     <span>{challenge?.category || "Linux"}</span>
