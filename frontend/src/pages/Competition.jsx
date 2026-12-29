@@ -54,7 +54,6 @@ function Competition() {
     const [machineExpiresAt, setMachineExpiresAt] = useState(null);
     const [machineChallengeId, setMachineChallengeId] = useState(null);
     const [launchingMachine, setLaunchingMachine] = useState(false);
-    const [stoppingMachine, setStoppingMachine] = useState(false);
 
 
     // ======================================================
@@ -575,30 +574,6 @@ async function refreshCompetitionState() {
         }
     }
 
-    async function stopMachine() {
-        const token = localStorage.getItem("access_token");
-        if (!token || !machineInstanceId) return;
-        setStoppingMachine(true);
-        setError("");
-        try {
-            const response = await fetch(
-                `${API_URL}/instances/${machineInstanceId}/stop`,
-                { method: "POST", headers: { Authorization: `Bearer ${token}` } }
-            );
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || "Could not stop machine.");
-            setMachineInstanceId(null);
-            setMachineExpiresAt(null);
-            setMachineChallengeId(null);
-            setMessage("Your machine has been stopped.");
-        } catch (err) {
-            setError(err.message || "Could not stop machine.");
-        } finally {
-            setStoppingMachine(false);
-        }
-    }
-
-    // ======================================================
     // LOADING AND EMPTY STATES
     // ======================================================
 
