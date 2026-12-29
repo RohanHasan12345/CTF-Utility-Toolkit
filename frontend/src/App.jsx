@@ -143,6 +143,11 @@ function App() {
                 />
 
                 <Route
+                    path="/machine/:instanceId"
+                    element={<MachineWorkspace />}
+                />
+
+                <Route
                     path="/leaderboard"
                     element={<Leaderboard />}
                 />
