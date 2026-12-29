@@ -156,7 +156,7 @@ export default function MachineWorkspace() {
                         <form onSubmit={submitFlag}>
                             <label htmlFor="workspace-flag">Recovered flag</label>
                             <input id="workspace-flag" value={flag} onChange={event => setFlag(event.target.value)} placeholder="CTF{...}" autoComplete="off" spellCheck="false" />
-                            <button type="submit" disabled={submitting || !flag.trim()}>{submitting ? "Checking…" : "Submit flag"}</button>
+                            <button type="submit" disabled={submitting || !challenge || instance?.status !== "running" || !flag.trim()}>{submitting ? "Checking…" : "Submit flag"}</button>
                         </form>
                         {error && <p className="workspace-error" role="alert">{error}</p>}
                         {notice && <p className="workspace-success" role="status">{notice}</p>}
