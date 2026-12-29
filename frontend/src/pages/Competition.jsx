@@ -55,6 +55,24 @@ function Competition() {
     const [machineChallengeId, setMachineChallengeId] = useState(null);
     const [launchingMachine, setLaunchingMachine] = useState(false);
 
+    // Apply the challenge search, category, and difficulty filters.
+    const filteredChallenges = challenges.filter((challenge) => {
+        const query = searchTerm.trim().toLowerCase();
+        const matchesSearch =
+            !query ||
+            (challenge.name || "").toLowerCase().includes(query) ||
+            (challenge.description || "").toLowerCase().includes(query) ||
+            (challenge.category || "").toLowerCase().includes(query);
+
+        const matchesCategory =
+            categoryFilter === "All" || challenge.category === categoryFilter;
+
+        const matchesDifficulty =
+            difficultyFilter === "All" || challenge.difficulty === difficultyFilter;
+
+        return matchesSearch && matchesCategory && matchesDifficulty;
+    });
+
 
     // ======================================================
 // COMPETITION LIFECYCLE HELPERS
