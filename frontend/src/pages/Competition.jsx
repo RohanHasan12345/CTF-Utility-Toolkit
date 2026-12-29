@@ -547,9 +547,12 @@ async function refreshCompetitionState() {
             if (!response.ok) throw new Error(data.detail || "Could not launch machine.");
             setMachineInstanceId(data.instance_id);
             setMachineExpiresAt(data.expires_at);
-            setMessage(data.reused
-                ? "Reconnected to your existing machine."
-                : "Your isolated Linux machine is ready.");
+            navigate(`/machine/${data.instance_id}`, {
+                state: {
+                    challenge: selectedChallenge,
+                    competition,
+                },
+            });
         } catch (err) {
             setError(err.message || "Could not launch machine.");
         } finally {
