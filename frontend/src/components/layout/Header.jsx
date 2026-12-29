@@ -14,6 +14,7 @@ function Header() {
 
     const selectedChallenge = location.state?.challenge;
     const selectedCompetition = location.state?.competition;
+    const machineInstanceId = location.state?.machineInstanceId;
 
     return (
         <header className="header">
@@ -44,16 +45,14 @@ function Header() {
                     <button
                         className="header-challenge-button"
                         type="button"
-                        onClick={() => navigate("/competition", {
-                            state: {
-                                challenge: selectedChallenge,
-                                competition: selectedCompetition
-                            }
-                        })}
+                        onClick={() => navigate(
+                            machineInstanceId ? `/machine/${machineInstanceId}` : "/competition",
+                            { state: { challenge: selectedChallenge, competition: selectedCompetition } }
+                        )}
                     >
                         <Trophy size={15} />
                         <span>{selectedChallenge.name}</span>
-                        <strong>BACK TO CHALLENGE</strong>
+                        <strong>{machineInstanceId ? "BACK TO MACHINE" : "BACK TO CHALLENGE"}</strong>
                     </button>
                 )}
 
