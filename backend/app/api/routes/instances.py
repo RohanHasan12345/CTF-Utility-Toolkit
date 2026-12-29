@@ -196,6 +196,8 @@ def get_instance_status(
     return {
         "instance_id": instance.id,
         "status": instance.status,
+        "challenge_id": instance.challenge_id,
+        "competition_id": instance.competition_id,
         "created_at": instance.created_at,
         "expires_at": instance.expires_at,
     }
