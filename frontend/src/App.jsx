@@ -18,6 +18,7 @@ import Regex from "./pages/Regex";
 import Numbers from "./pages/Numbers";
 import AI from "./pages/AI";
 import Competition from "./pages/Competition";
+import MachineWorkspace from "./pages/MachineWorkspace";
 import Admin from "./pages/Admin";
 import Leaderboard from "./pages/Leaderboard";
 
@@ -139,6 +140,11 @@ function App() {
                 <Route
                     path="/competition"
                     element={<Competition />}
+                />
+
+                <Route
+                    path="/machine/:instanceId"
+                    element={<MachineWorkspace />}
                 />
 
                 <Route

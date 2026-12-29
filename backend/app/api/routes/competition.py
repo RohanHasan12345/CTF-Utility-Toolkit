@@ -24,8 +24,10 @@ from app.database.models import (
     CompetitionParticipants,
     Challenge,
     SolvedChallenge,
-    HintUsage
+    HintUsage,
+    ChallengeInstance
 )
+from app.services.docker_manager import DockerManager
 from app.database.connection import get_db
 from app.core.auth import get_current_user
 # Request validation for editing competitions.
@@ -682,6 +684,18 @@ async def delete_competition(
         raise HTTPException(status_code=404, detail="COMPETITION NOT FOUND")
 
     try:
+        # Stop all participant machines before removing competition data.
+        instances = db.query(ChallengeInstance).filter(
+            ChallengeInstance.competition_id == competition_id
+        ).all()
+        if instances:
+            manager = DockerManager()
+            for instance in instances:
+                manager.stop_instance(instance.docker_container_id)
+            db.query(ChallengeInstance).filter(
+                ChallengeInstance.competition_id == competition_id
+            ).delete(synchronize_session=False)
+
         # Find all challenges belonging to this competition.
         challenges = (
             db.query(Challenge)

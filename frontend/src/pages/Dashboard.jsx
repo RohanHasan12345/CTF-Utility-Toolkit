@@ -8,6 +8,7 @@ function Dashboard({ setActivePage }) {
 
         const selectedChallenge = location.state?.challenge;
         const selectedCompetition = location.state?.competition;
+        const machineInstanceId = location.state?.machineInstanceId;
     const tools = [
         {
             id: "encoding",
@@ -164,12 +165,10 @@ function Dashboard({ setActivePage }) {
 
                     <button
                         type="button"
-                        onClick={() => navigate("/competition", {
-                            state: {
-                                challenge: selectedChallenge,
-                                competition: selectedCompetition
-                            }
-                        })}
+                        onClick={() => navigate(
+                            machineInstanceId ? `/machine/${machineInstanceId}` : "/competition",
+                            { state: { challenge: selectedChallenge, competition: selectedCompetition } }
+                        )}
                     >
                         ← Back to Challenge
                     </button>

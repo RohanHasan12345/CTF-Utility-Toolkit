@@ -29,15 +29,12 @@ RUN useradd --create-home --shell /bin/bash ctf
 # Create a hidden directory for the challenge flag.
 RUN mkdir -p /opt/ctf/.vault
 
-# Add a temporary prototype flag.
-# We will replace this with unique per-instance flags later.
-RUN printf 'CTF{prototype_flag_12345}\n' \
-    > /opt/ctf/.vault/flag.txt
-
+# The backend injects a unique flag into this directory when
+# each participant's container is created. Never bake a flag
+# into a reusable Docker image.
 # Allow the participant to investigate and read the flag.
 RUN chmod 755 /opt/ctf && \
-    chmod 755 /opt/ctf/.vault && \
-    chmod 644 /opt/ctf/.vault/flag.txt
+    chmod 755 /opt/ctf/.vault
 
 # Give the participant a normal Linux working directory.
 WORKDIR /home/ctf

@@ -26,6 +26,9 @@ function Competition() {
 
     // Stores the flag entered by the user.
     const [flag, setFlag] = useState("");
+    const [searchTerm, setSearchTerm] = useState("");
+    const [categoryFilter, setCategoryFilter] = useState("All");
+    const [difficultyFilter, setDifficultyFilter] = useState("All");
 
     // Stores leaderboard participants.
     const [leaderboard, setLeaderboard] = useState([]);
@@ -46,6 +49,30 @@ function Competition() {
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
 
+    // Tracks the participant's isolated Docker machine.
+    const [machineInstanceId, setMachineInstanceId] = useState(null);
+    const [machineExpiresAt, setMachineExpiresAt] = useState(null);
+    const [machineChallengeId, setMachineChallengeId] = useState(null);
+    const [launchingMachine, setLaunchingMachine] = useState(false);
+
+    // Apply the challenge search, category, and difficulty filters.
+    const filteredChallenges = challenges.filter((challenge) => {
+        const query = searchTerm.trim().toLowerCase();
+        const matchesSearch =
+            !query ||
+            (challenge.name || "").toLowerCase().includes(query) ||
+            (challenge.description || "").toLowerCase().includes(query) ||
+            (challenge.category || "").toLowerCase().includes(query);
+
+        const matchesCategory =
+            categoryFilter === "All" || challenge.category === categoryFilter;
+
+        const matchesDifficulty =
+            difficultyFilter === "All" || challenge.difficulty === difficultyFilter;
+
+        return matchesSearch && matchesCategory && matchesDifficulty;
+    });
+
 
     // ======================================================
 // COMPETITION LIFECYCLE HELPERS
@@ -65,7 +92,7 @@ const isCompetitionActive =
 // current competition endpoint excludes cancelled events.
 async function refreshCompetitionState() {
     const response = await fetch(
-        `$DIL0/competitions/current`
+        `${API_URL}/competitions/current`
     );
 
     const data = await response.json();
@@ -210,6 +237,19 @@ async function refreshCompetitionState() {
                 const loadedChallenges = challengeData.challenges || [];
 
                 setChallenges(loadedChallenges);
+
+                // Restore this participant's active machine after returning
+                // from the workspace or refreshing the competition page.
+                const activeMachineResponse = await fetch(
+                    API_URL + "/instances/mine/active",
+                    { headers: { Authorization: "Bearer " + token } }
+                );
+                const activeMachineData = await activeMachineResponse.json().catch(() => ({}));
+                if (activeMachineResponse.ok && activeMachineData.instance) {
+                    setMachineInstanceId(activeMachineData.instance.instance_id);
+                    setMachineExpiresAt(activeMachineData.instance.expires_at);
+                    setMachineChallengeId(activeMachineData.instance.challenge_id);
+                }
 
                 // ======================================================
                 // RESTORE THE PREVIOUSLY SELECTED CHALLENGE
@@ -456,6 +496,9 @@ async function refreshCompetitionState() {
                     body: JSON.stringify({
                         challenge_id: selectedChallenge.id,
                         flag: flag.trim(),
+                        ...(selectedChallenge.machine_enabled && machineInstanceId
+                            ? { instance_id: machineInstanceId }
+                            : {}),
                     }),
                 }
             );
@@ -512,7 +555,43 @@ async function refreshCompetitionState() {
     }
 
 
+
     // ======================================================
+    // LAUNCH / STOP PARTICIPANT MACHINE
+    // ======================================================
+
+    async function launchMachine() {
+        const token = localStorage.getItem("access_token");
+        if (!token || !selectedChallenge) {
+            setError("Please log in and select a challenge.");
+            return;
+        }
+        setLaunchingMachine(true);
+        setError("");
+        setMessage("");
+        try {
+            const response = await fetch(
+                `${API_URL}/instances/launch/${selectedChallenge.id}`,
+                { method: "POST", headers: { Authorization: `Bearer ${token}` } }
+            );
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Could not launch machine.");
+            setMachineInstanceId(data.instance_id);
+            setMachineExpiresAt(data.expires_at);
+            setMachineChallengeId(selectedChallenge.id);
+            navigate(`/machine/${data.instance_id}`, {
+                state: {
+                    challenge: selectedChallenge,
+                    competition,
+                },
+            });
+        } catch (err) {
+            setError(err.message || "Could not launch machine.");
+        } finally {
+            setLaunchingMachine(false);
+        }
+    }
+
     // LOADING AND EMPTY STATES
     // ======================================================
 
@@ -588,20 +667,55 @@ async function refreshCompetitionState() {
             {/* Display errors and success messages */}
             {error && <p role="alert">{error}</p>}
             {message && <p role="status">{message}</p>}
+            {machineInstanceId && machineChallengeId !== selectedChallenge?.id && (
+                <div className="active-machine-notice">
+                    <span>You have an active private Linux machine.</span>
+                    <button type="button" onClick={() => {
+                        const activeChallenge = challenges.find(item => item.id === machineChallengeId);
+                        navigate("/machine/" + machineInstanceId, { state: { challenge: activeChallenge, competition } });
+                    }}>Resume machine ↗</button>
+                </div>
+            )}
 
 
             {/* ==================================================
                 CHALLENGE LIST
             ================================================== */}
 
-            <h2>Challenges</h2>
+            <div className="challenge-section-heading">
+                <div>
+                    <p className="challenge-section-kicker">COMPETITION ARENA</p>
+                    <h2>Choose your challenge</h2>
+                    <p>Select a challenge to view its mission brief, launch a private machine, and submit your flag.</p>
+                </div>
+                <span className="challenge-count">{challenges.length} CHALLENGES</span>
+            </div>
+
+            <div className="challenge-filters">
+                <input
+                    aria-label="Search challenges"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search challenges..."
+                />
+                <select aria-label="Filter by category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                    <option value="All">All categories</option>
+                    {[...new Set(challenges.map((item) => item.category))].map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+                <select aria-label="Filter by difficulty" value={difficultyFilter} onChange={(event) => setDifficultyFilter(event.target.value)}>
+                    <option value="All">All difficulties</option>
+                    {[...new Set(challenges.map((item) => item.difficulty))].map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+            </div>
 
             {challenges.length === 0 ? (
                 <p>No challenges have been added yet.</p>
+            ) : filteredChallenges.length === 0 ? (
+                <p className="challenge-empty">No challenges match those filters.</p>
             ) : (
                 <div className="challenge-list">
 
-                    {challenges.map((challenge) => (
+                    {filteredChallenges.map((challenge) => (
                         <div
                             className="challenge-card"
                             key={challenge.id}
@@ -613,6 +727,7 @@ async function refreshCompetitionState() {
                             <p>Difficulty: {challenge.difficulty}</p>
 
                             <p>Points: {challenge.points}</p>
+                            {challenge.machine_enabled && <p className="machine-tag">Linux Machine</p>}
 
                             <p>
                                 Status:{" "}
@@ -653,6 +768,29 @@ async function refreshCompetitionState() {
                     <p>
                         Points: <strong>{selectedChallenge.points}</strong>
                     </p>
+
+                    {selectedChallenge.machine_enabled && !selectedChallenge.solved && (
+                        <div className="machine-launch-panel">
+                            <h3>Machine Environment</h3>
+                            <p>Launch your private Linux container to work on this challenge. Each participant receives a separate instance and flag.</p>
+                            {!machineInstanceId ? (
+                                <button type="button" onClick={launchMachine} disabled={launchingMachine || !hasJoined || !isCompetitionActive}>
+                                    {launchingMachine ? "Starting machine..." : "Launch Linux Machine"}
+                                </button>
+                            ) : machineChallengeId === selectedChallenge.id ? (
+                                <>
+                                    <p className="machine-status">Your private machine is running · Expires {machineExpiresAt ? new Date(machineExpiresAt).toLocaleTimeString() : "at competition end"}</p>
+                                    <button type="button" onClick={() => navigate("/machine/" + machineInstanceId, { state: { challenge: selectedChallenge, competition } })}>
+                                        Open Machine Workspace →
+                                    </button>
+                                </>
+                            ) : (
+                                <p className="machine-status">You already have a machine running for another challenge. Resume or stop that machine before launching another one.</p>
+                            )}
+                            {!hasJoined && <p>Join the competition before launching a machine.</p>}
+                            {hasJoined && !isCompetitionActive && <p>Machines can only be launched during an active competition.</p>}
+                        </div>
+                    )}
 
                     {/* Open toolkit to help solve the selected challenge */}
                     <button

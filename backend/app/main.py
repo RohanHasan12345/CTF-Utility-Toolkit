@@ -35,6 +35,11 @@ from app.api.routes.ai import router as ai_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.challenge import router as challenges_router
 from app.api.routes.competition import router as competiton_router
+from app.api.routes.instances import (
+    router as instances_router,
+    cleanup_expired_instances_loop,
+)
+import asyncio
 
 # ==========================================================
 # CREATE FASTAPI APPLICATION
@@ -154,6 +159,11 @@ app.include_router(
     competiton_router,
     prefix='/api'
 )
+
+app.include_router(
+    instances_router,
+    prefix='/api'
+)
 # ==========================================================
 # ROOT ENDPOINT
 # ==========================================================
@@ -206,3 +216,9 @@ async def database_test(db = Depends(get_db)):
         "status": "database connected",
         "user_count": len(users)
     }
+
+
+@app.on_event("startup")
+async def start_instance_cleanup_worker():
+    # Reap expired challenge containers every 30 seconds.
+    asyncio.create_task(cleanup_expired_instances_loop())
