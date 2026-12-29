@@ -6,6 +6,7 @@
 # ==========================================================
 
 import asyncio
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -29,6 +30,7 @@ from app.services.docker_manager import DockerManager
 from app.services.auth_service import JWT_SECRET, JWT_ALGORITHM
 
 router = APIRouter(prefix="/instances", tags=["Machine Instances"])
+logger = logging.getLogger(__name__)
 
 # Conservative defaults for a development laptop. Increase these only
 # after sizing the dedicated Docker host for the expected participant load.
@@ -314,7 +316,9 @@ async def instance_terminal(
     except WebSocketDisconnect:
         pass
     except Exception:
-        # Avoid leaking container internals or Docker errors to the client.
+        # Keep detailed diagnostics in the backend console without exposing
+        # Docker internals, credentials, or host details to the browser.
+        logger.exception("Machine terminal relay failed for instance %s", instance_id)
         try:
             if websocket.application_state.value == 1:
                 await websocket.send_text("\r\n[Terminal connection closed.]\r\n")
