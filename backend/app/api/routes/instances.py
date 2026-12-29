@@ -284,7 +284,9 @@ async def instance_terminal(
 
         async def forward_output():
             while True:
-                chunk = await asyncio.to_thread(docker_socket.read, 4096)
+                # Docker SDK returns a raw socket when socket=True.
+                # Raw sockets expose recv(), not file-style read().
+                chunk = await asyncio.to_thread(docker_socket.recv, 4096)
                 if not chunk:
                     break
                 if isinstance(chunk, bytes):
@@ -298,9 +300,10 @@ async def instance_terminal(
                 if message["type"] == "websocket.disconnect":
                     break
                 if message.get("text") is not None:
-                    await asyncio.to_thread(docker_socket.write, message["text"].encode("utf-8"))
+                    # Send terminal keystrokes through the raw Docker socket.
+                    await asyncio.to_thread(docker_socket.sendall, message["text"].encode("utf-8"))
                 elif message.get("bytes") is not None:
-                    await asyncio.to_thread(docker_socket.write, message["bytes"])
+                    await asyncio.to_thread(docker_socket.sendall, message["bytes"])
 
         output_task = asyncio.create_task(forward_output())
         input_task = asyncio.create_task(forward_input())
