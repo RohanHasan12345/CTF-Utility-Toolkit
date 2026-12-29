@@ -12,6 +12,7 @@ import {
     Bot,
     Trophy,
     Medal,
+    Settings,
 } from "lucide-react";
 
 import { useNavigate, useLocation } from "react-router-dom";
@@ -114,6 +115,11 @@ const platformItems = [
         path: "/leaderboard",
         label: "Leaderboard",
         icon: Medal,
+    },
+    {
+        path: "/admin",
+        label: "Admin Panel",
+        icon: Settings,
     },
 ];
 
