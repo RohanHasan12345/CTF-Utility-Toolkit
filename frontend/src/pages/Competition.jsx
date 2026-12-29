@@ -27,6 +27,9 @@ function Competition() {
 
     // Stores the flag entered by the user.
     const [flag, setFlag] = useState("");
+    const [searchTerm, setSearchTerm] = useState("");
+    const [categoryFilter, setCategoryFilter] = useState("All");
+    const [difficultyFilter, setDifficultyFilter] = useState("All");
 
     // Stores leaderboard participants.
     const [leaderboard, setLeaderboard] = useState([]);
@@ -72,7 +75,7 @@ const isCompetitionActive =
 // current competition endpoint excludes cancelled events.
 async function refreshCompetitionState() {
     const response = await fetch(
-        `$DIL0/competitions/current`
+        `${API_URL}/competitions/current`
     );
 
     const data = await response.json();
@@ -664,14 +667,40 @@ async function refreshCompetitionState() {
                 CHALLENGE LIST
             ================================================== */}
 
-            <h2>Challenges</h2>
+            <div className="challenge-section-heading">
+                <div>
+                    <p className="challenge-section-kicker">COMPETITION ARENA</p>
+                    <h2>Choose your challenge</h2>
+                    <p>Select a challenge to view its mission brief, launch a private machine, and submit your flag.</p>
+                </div>
+                <span className="challenge-count">{challenges.length} CHALLENGES</span>
+            </div>
+
+            <div className="challenge-filters">
+                <input
+                    aria-label="Search challenges"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search challenges..."
+                />
+                <select aria-label="Filter by category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                    <option value="All">All categories</option>
+                    {[...new Set(challenges.map((item) => item.category))].map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+                <select aria-label="Filter by difficulty" value={difficultyFilter} onChange={(event) => setDifficultyFilter(event.target.value)}>
+                    <option value="All">All difficulties</option>
+                    {[...new Set(challenges.map((item) => item.difficulty))].map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+            </div>
 
             {challenges.length === 0 ? (
                 <p>No challenges have been added yet.</p>
+            ) : filteredChallenges.length === 0 ? (
+                <p className="challenge-empty">No challenges match those filters.</p>
             ) : (
                 <div className="challenge-list">
 
-                    {challenges.map((challenge) => (
+                    {filteredChallenges.map((challenge) => (
                         <div
                             className="challenge-card"
                             key={challenge.id}
