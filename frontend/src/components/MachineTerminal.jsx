@@ -86,7 +86,12 @@ export default function MachineTerminal({ instanceId }) {
                 <span className={`terminal-connection ${connection}`}>{connection}</span>
             </div>
             <div className="machine-terminal" ref={hostRef} />
-            {(connection === "error" || connection === "disconnected") && (\n                <div className="terminal-error">\n                    <span>Terminal connection closed. Your machine may still be running.</span>\n                    <button type="button" onClick={() => { setConnection("connecting"); setRetryCount(value => value + 1); }}>Reconnect terminal</button>\n                </div>\n            )}
+            {(connection === "error" || connection === "disconnected") && (
+                <div className="terminal-error">
+                    <span>Terminal connection closed. Your machine may still be running.</span>
+                    <button type="button" onClick={() => { setConnection("connecting"); setRetryCount(value => value + 1); }}>Reconnect terminal</button>
+                </div>
+            )}
         </div>
     );
 }
