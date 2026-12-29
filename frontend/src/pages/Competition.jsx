@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Competition.css";
-import MachineTerminal from "../components/MachineTerminal";
 
 // Backend API base URL.
 const API_URL = "http://127.0.0.1:8000/api";
@@ -53,6 +52,7 @@ function Competition() {
     // Tracks the participant's isolated Docker machine.
     const [machineInstanceId, setMachineInstanceId] = useState(null);
     const [machineExpiresAt, setMachineExpiresAt] = useState(null);
+    const [machineChallengeId, setMachineChallengeId] = useState(null);
     const [launchingMachine, setLaunchingMachine] = useState(false);
     const [stoppingMachine, setStoppingMachine] = useState(false);
 
@@ -221,6 +221,19 @@ async function refreshCompetitionState() {
 
                 setChallenges(loadedChallenges);
 
+                // Restore this participant's active machine after returning
+                // from the workspace or refreshing the competition page.
+                const activeMachineResponse = await fetch(
+                    API_URL + "/instances/mine/active",
+                    { headers: { Authorization: "Bearer " + token } }
+                );
+                const activeMachineData = await activeMachineResponse.json().catch(() => ({}));
+                if (activeMachineResponse.ok && activeMachineData.instance) {
+                    setMachineInstanceId(activeMachineData.instance.instance_id);
+                    setMachineExpiresAt(activeMachineData.instance.expires_at);
+                    setMachineChallengeId(activeMachineData.instance.challenge_id);
+                }
+
                 // ======================================================
                 // RESTORE THE PREVIOUSLY SELECTED CHALLENGE
                 // ======================================================
@@ -314,8 +327,6 @@ async function refreshCompetitionState() {
 
     function openChallenge(challenge) {
         setSelectedChallenge(challenge);
-        setMachineInstanceId(null);
-        setMachineExpiresAt(null);
         setFlag("");
         setError("");
         setMessage("");
@@ -550,6 +561,7 @@ async function refreshCompetitionState() {
             if (!response.ok) throw new Error(data.detail || "Could not launch machine.");
             setMachineInstanceId(data.instance_id);
             setMachineExpiresAt(data.expires_at);
+            setMachineChallengeId(selectedChallenge.id);
             navigate(`/machine/${data.instance_id}`, {
                 state: {
                     challenge: selectedChallenge,
@@ -577,6 +589,7 @@ async function refreshCompetitionState() {
             if (!response.ok) throw new Error(data.detail || "Could not stop machine.");
             setMachineInstanceId(null);
             setMachineExpiresAt(null);
+            setMachineChallengeId(null);
             setMessage("Your machine has been stopped.");
         } catch (err) {
             setError(err.message || "Could not stop machine.");
@@ -661,6 +674,15 @@ async function refreshCompetitionState() {
             {/* Display errors and success messages */}
             {error && <p role="alert">{error}</p>}
             {message && <p role="status">{message}</p>}
+            {machineInstanceId && machineChallengeId !== selectedChallenge?.id && (
+                <div className="active-machine-notice">
+                    <span>You have an active private Linux machine.</span>
+                    <button type="button" onClick={() => {
+                        const activeChallenge = challenges.find(item => item.id === machineChallengeId);
+                        navigate("/machine/" + machineInstanceId, { state: { challenge: activeChallenge, competition } });
+                    }}>Resume machine ↗</button>
+                </div>
+            )}
 
 
             {/* ==================================================
@@ -762,14 +784,15 @@ async function refreshCompetitionState() {
                                 <button type="button" onClick={launchMachine} disabled={launchingMachine || !hasJoined || !isCompetitionActive}>
                                     {launchingMachine ? "Starting machine..." : "Launch Linux Machine"}
                                 </button>
-                            ) : (
+                            ) : machineChallengeId === selectedChallenge.id ? (
                                 <>
-                                    <p className="machine-status">Machine running · Expires {machineExpiresAt ? new Date(machineExpiresAt).toLocaleTimeString() : "at competition end"}</p>
-                                    <MachineTerminal instanceId={machineInstanceId} />
-                                    <button type="button" onClick={stopMachine} disabled={stoppingMachine}>
-                                        {stoppingMachine ? "Stopping..." : "Stop Machine"}
+                                    <p className="machine-status">Your private machine is running · Expires {machineExpiresAt ? new Date(machineExpiresAt).toLocaleTimeString() : "at competition end"}</p>
+                                    <button type="button" onClick={() => navigate("/machine/" + machineInstanceId, { state: { challenge: selectedChallenge, competition } })}>
+                                        Open Machine Workspace →
                                     </button>
                                 </>
+                            ) : (
+                                <p className="machine-status">You already have a machine running for another challenge. Resume or stop that machine before launching another one.</p>
                             )}
                             {!hasJoined && <p>Join the competition before launching a machine.</p>}
                             {hasJoined && !isCompetitionActive && <p>Machines can only be launched during an active competition.</p>}
