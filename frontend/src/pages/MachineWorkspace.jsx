@@ -159,7 +159,7 @@ export default function MachineWorkspace() {
                         <p className="workspace-eyebrow">NEED A HAND?</p>
                         <h2>CTF Utility Toolkit</h2>
                         <p>Use the platform's encoding, hashing, file analysis, regex and AI utilities without losing your machine session.</p>
-                        <button type="button" onClick={() => navigate("/", { state: { challenge, competition } })}>Open analysis tools ↗</button>
+                        <button type="button" onClick={() => navigate("/", { state: { challenge, competition, machineInstanceId: instanceId } })}>Open analysis tools ↗</button>
                     </section>
                 </aside>
             </div>
